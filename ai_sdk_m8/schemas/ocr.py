@@ -6,10 +6,15 @@ confidences in integer basis points — and carries no receipt or signature,
 so ``JCS(OcrResult)`` is defined under the integer-only rule and
 ``result_sha256 = SHA-256(JCS(OcrResult))`` is computed over exactly this
 body. The document itself travels as a multipart part, never in JSON.
+
+:func:`ocr_options_hash` and :func:`ocr_result_sha256` are the C-01
+definitions of the two digests a job context and an OCR receipt carry; the
+gateway and every consumer that recomputes them call these functions.
 """
 
+import hashlib
 from itertools import pairwise
-from typing import Annotated, Self
+from typing import Annotated, Final, Self
 
 from pydantic import UUID4, AwareDatetime, Field, model_validator
 
@@ -133,7 +138,43 @@ class OcrResponse(AiModel):
         return self
 
 
+#: Container nesting bound of :func:`ocr_result_sha256` — the gateway's
+#: provider-response depth cap. A valid ``OcrResult`` nests six levels.
+OCR_RESULT_MAX_DEPTH: Final = 32
+
+
+def _jcs(value: object, *, max_depth: int | None = None) -> bytes:
+    # Deferred: ``ai_sdk_m8.signed`` imports ``schemas._base`` at load, so a
+    # module-level import here would be circular.
+    from ai_sdk_m8.signed._encoding import MAX_DEPTH, canonicalize
+
+    return canonicalize(value, max_depth=MAX_DEPTH if max_depth is None else max_depth)
+
+
+def ocr_options_hash(options: OcrOptions) -> str:
+    """
+    ``SHA-256(JCS(OcrOptions))``, lower-case hex (C-01).
+
+    The closed model is hashed whole, so no named page is ``{"pages":null}``
+    and ``pages`` stays zero-based. This is the job context's signed
+    ``ocr_options_hash`` the gateway checks the ``options`` part against.
+    """
+    return hashlib.sha256(_jcs(options.model_dump(mode="json"))).hexdigest()
+
+
+def ocr_result_sha256(result: OcrResult) -> str:
+    """
+    ``SHA-256(JCS(OcrResult))``, lower-case hex (C-01).
+
+    Computed over the exact float-free body the response returns; it is the
+    signed OCR receipt's ``result_sha256``.
+    """
+    body = result.model_dump(mode="json")
+    return hashlib.sha256(_jcs(body, max_depth=OCR_RESULT_MAX_DEPTH)).hexdigest()
+
+
 __all__ = [
+    "OCR_RESULT_MAX_DEPTH",
     "OcrImage",
     "OcrOptions",
     "OcrPage",
@@ -142,4 +183,6 @@ __all__ = [
     "OcrResult",
     "OcrSpoolResult",
     "PixelBox",
+    "ocr_options_hash",
+    "ocr_result_sha256",
 ]

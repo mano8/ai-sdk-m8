@@ -26,6 +26,7 @@ from ai_sdk_m8.schemas.execution import (
     ProviderUsage,
 )
 from ai_sdk_m8.schemas.ocr import (
+    OCR_RESULT_MAX_DEPTH,
     OcrImage,
     OcrOptions,
     OcrPage,
@@ -34,6 +35,8 @@ from ai_sdk_m8.schemas.ocr import (
     OcrResult,
     OcrSpoolResult,
     PixelBox,
+    ocr_options_hash,
+    ocr_result_sha256,
 )
 from ai_sdk_m8.schemas.profiles import ProfilePublic
 from ai_sdk_m8.schemas.rerank import (
@@ -49,6 +52,7 @@ from ai_sdk_m8.schemas.structured_output import (
 )
 
 __all__ = [
+    "OCR_RESULT_MAX_DEPTH",
     "RESERVED_CAPABILITIES",
     "V1_CAPABILITIES",
     "AiError",
@@ -81,4 +85,6 @@ __all__ = [
     "StructuredOutputRequest",
     "StructuredOutputResponse",
     "StructuredOutputResult",
+    "ocr_options_hash",
+    "ocr_result_sha256",
 ]

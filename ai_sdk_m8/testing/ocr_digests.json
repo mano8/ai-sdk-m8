@@ -1,0 +1,101 @@
+{
+  "description": "C-01 known-answer vectors: ocr_options_hash = SHA-256(JCS(OcrOptions)) and ocr_result_sha256 = SHA-256(JCS(OcrResult)), lower-case hex; jcs is the exact UTF-8 text hashed.",
+  "format": 1,
+  "ocr_options_hash": [
+    {
+      "jcs": "{\"pages\":null}",
+      "name": "no_pages",
+      "options": {
+        "pages": null
+      },
+      "sha256": "51e5fc5285cfe5439acbf84012ddc2144867bed0109037b18940a531500d0db4"
+    },
+    {
+      "jcs": "{\"pages\":[0,2]}",
+      "name": "pages_0_2",
+      "options": {
+        "pages": [
+          0,
+          2
+        ]
+      },
+      "sha256": "b8ef645f97e7cfe3780ed61ed029cb789f0c4368ec3b26942566f6f4b0cab60d"
+    },
+    {
+      "jcs": "{\"pages\":[0]}",
+      "name": "page_0",
+      "options": {
+        "pages": [
+          0
+        ]
+      },
+      "sha256": "b1e8fe0ba072040bdff784d408da8f3c3565d71736408343db41bc81d43e8c3a"
+    }
+  ],
+  "ocr_result_sha256": [
+    {
+      "jcs": "{\"pages\":[{\"confidence_bp\":null,\"dpi\":null,\"height_px\":1,\"images\":[],\"index\":0,\"markdown\":\"\",\"width_px\":1}]}",
+      "name": "one_page_minimal",
+      "result": {
+        "pages": [
+          {
+            "confidence_bp": null,
+            "dpi": null,
+            "height_px": 1,
+            "images": [],
+            "index": 0,
+            "markdown": "",
+            "width_px": 1
+          }
+        ]
+      },
+      "sha256": "00bc777d5519430aeec62b4c216b9ded9072d15f4d133d367627260baee52cfa"
+    },
+    {
+      "jcs": "{\"pages\":[{\"confidence_bp\":9734,\"dpi\":150,\"height_px\":1754,\"images\":[{\"bbox\":{\"x0\":10,\"x1\":610,\"y0\":20,\"y1\":420},\"image_id\":\"img-0\"},{\"bbox\":{\"x0\":0,\"x1\":1240,\"y0\":0,\"y1\":1754},\"image_id\":\"img-1\"}],\"index\":0,\"markdown\":\"# Título \\\"1\\\"\\n\\nTabla\\tA\\\\B — café ☕ 😀 \\u0001 end\",\"width_px\":1240},{\"confidence_bp\":0,\"dpi\":null,\"height_px\":1754,\"images\":[],\"index\":2,\"markdown\":\"Página 3\",\"width_px\":1240}]}",
+      "name": "two_pages_full",
+      "result": {
+        "pages": [
+          {
+            "confidence_bp": 9734,
+            "dpi": 150,
+            "height_px": 1754,
+            "images": [
+              {
+                "bbox": {
+                  "x0": 10,
+                  "x1": 610,
+                  "y0": 20,
+                  "y1": 420
+                },
+                "image_id": "img-0"
+              },
+              {
+                "bbox": {
+                  "x0": 0,
+                  "x1": 1240,
+                  "y0": 0,
+                  "y1": 1754
+                },
+                "image_id": "img-1"
+              }
+            ],
+            "index": 0,
+            "markdown": "# Título \"1\"\n\nTabla\tA\\B — café ☕ 😀 \u0001 end",
+            "width_px": 1240
+          },
+          {
+            "confidence_bp": 0,
+            "dpi": null,
+            "height_px": 1754,
+            "images": [],
+            "index": 2,
+            "markdown": "Página 3",
+            "width_px": 1240
+          }
+        ]
+      },
+      "sha256": "293bed8424f53403c0888dcff1c4ccb44176ac3924108e9a830a87e4581e0ee2"
+    }
+  ]
+}
