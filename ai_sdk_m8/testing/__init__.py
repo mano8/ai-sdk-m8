@@ -6,9 +6,10 @@ never a sibling checkout:
 
 >>> from ai_sdk_m8.testing import load_vectors
 >>> vectors = load_vectors()  # doctest: +SKIP
+>>> digests = load_ocr_digest_vectors()  # doctest: +SKIP
 
 The seeds are public test values derived as SHA-256(UTF-8(``seed_label``));
-they authorise nothing. The file is read on call, never at import.
+they authorise nothing. The files are read on call, never at import.
 """
 
 import json
@@ -17,13 +18,34 @@ from importlib import resources
 from pydantic import JsonValue
 
 VECTORS_RESOURCE = "vectors.json"
+OCR_DIGESTS_RESOURCE = "ocr_digests.json"
 
 
-def load_vectors() -> dict[str, JsonValue]:
-    """The parsed ``vectors.json`` shipped with this package."""
-    text = resources.files(__name__).joinpath(VECTORS_RESOURCE).read_text("utf-8")
+def _load(resource: str) -> dict[str, JsonValue]:
+    text = resources.files(__name__).joinpath(resource).read_text("utf-8")
     vectors: dict[str, JsonValue] = json.loads(text)
     return vectors
 
 
-__all__ = ["VECTORS_RESOURCE", "load_vectors"]
+def load_vectors() -> dict[str, JsonValue]:
+    """The parsed ``vectors.json`` shipped with this package."""
+    return _load(VECTORS_RESOURCE)
+
+
+def load_ocr_digest_vectors() -> dict[str, JsonValue]:
+    """
+    The parsed ``ocr_digests.json`` shipped with this package.
+
+    Known-answer vectors of ``ocr_options_hash`` and ``ocr_result_sha256``
+    (C-01): each case carries the model's JSON, the exact JCS text hashed
+    and the expected lower-case hex digest.
+    """
+    return _load(OCR_DIGESTS_RESOURCE)
+
+
+__all__ = [
+    "OCR_DIGESTS_RESOURCE",
+    "VECTORS_RESOURCE",
+    "load_ocr_digest_vectors",
+    "load_vectors",
+]

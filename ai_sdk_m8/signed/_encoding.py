@@ -54,7 +54,7 @@ def _string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def _object(value: Mapping[object, object], depth: int) -> str:
+def _object(value: Mapping[object, object], depth: int, limit: int) -> str:
     members: list[tuple[str, str, object]] = []
     for key, item in value.items():
         if not isinstance(key, str):
@@ -63,7 +63,9 @@ def _object(value: Mapping[object, object], depth: int) -> str:
         members.append((key, _string(key), item))
     # RFC 8785 orders keys by UTF-16 code units.
     members.sort(key=lambda member: member[0].encode("utf-16-be"))
-    body = ",".join(f"{name}:{_encode(item, depth)}" for _, name, item in members)
+    body = ",".join(
+        f"{name}:{_encode(item, depth, limit)}" for _, name, item in members
+    )
     return "{" + body + "}"
 
 
@@ -82,22 +84,31 @@ def _scalar(value: object) -> str | None:
     return None
 
 
-def _encode(value: object, depth: int) -> str:
+def _encode(value: object, depth: int, limit: int) -> str:
     scalar = _scalar(value)
     if scalar is not None:
         return scalar
-    if depth >= MAX_DEPTH:
+    if depth >= limit:
         raise MalformedSignedObjectError("nesting too deep")
     if isinstance(value, Mapping):
-        return _object(value, depth + 1)
+        return _object(value, depth + 1, limit)
     if isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
-        return "[" + ",".join(_encode(item, depth + 1) for item in value) + "]"
+        return "[" + ",".join(_encode(item, depth + 1, limit) for item in value) + "]"
     raise MalformedSignedObjectError("value is not an integer-only JSON value")
 
 
-def canonicalize(value: object) -> bytes:
-    """``JCS(value)`` as UTF-8 bytes under the integer-only rule."""
-    return _encode(value, 0).encode("utf-8")
+def canonicalize(value: object, *, max_depth: int = MAX_DEPTH) -> bytes:
+    """
+    ``JCS(value)`` as UTF-8 bytes under the integer-only rule.
+
+    ``max_depth`` bounds container nesting. It defaults to the signed-payload
+    cap :data:`MAX_DEPTH`; a digest over a deeper, already-validated body
+    (``OcrResult`` nests six levels) passes its own bound. The encoding is
+    the same at every depth.
+    """
+    if max_depth < 0:
+        raise ValueError("max_depth must not be negative")
+    return _encode(value, 0, max_depth).encode("utf-8")
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:

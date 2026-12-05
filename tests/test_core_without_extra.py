@@ -42,8 +42,9 @@ def test_core_imports_and_pure_parts_work(without_cryptography: None) -> None:
     signed = importlib.import_module("ai_sdk_m8.signed")
     jobcontext = importlib.import_module("ai_sdk_m8.jobcontext")
     importlib.import_module("ai_sdk_m8.testing")
-    importlib.import_module("ai_sdk_m8.schemas")
     assert signed.canonicalize({"b": 1, "a": 2}) == b'{"a":2,"b":1}'
+    schemas = importlib.import_module("ai_sdk_m8.schemas")
+    assert len(schemas.ocr_options_hash(schemas.OcrOptions())) == 64
     assert len(signed.derive_kid(b"\x00" * 32)) == 22
     assert jobcontext.JobContextPayload.__name__ == "JobContextPayload"
 
