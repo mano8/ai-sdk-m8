@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- `ai_sdk_m8.schemas.ocr_options_hash(options)`: the C-01 definition of
+  `SHA-256(JCS(OcrOptions))`, lower-case hex, over the closed model.
+  `OcrOptions()` hashes `{"pages":null}`, and `pages` stays zero-based. It is
+  the job context's signed `ocr_options_hash`.
+- `ai_sdk_m8.schemas.ocr_result_sha256(result)`: the C-01 definition of
+  `SHA-256(JCS(OcrResult))`, lower-case hex. It is the signed OCR receipt's
+  `result_sha256`.
+- `ai_sdk_m8.schemas.OCR_RESULT_MAX_DEPTH` (`32`), the nesting bound of the
+  result digest. It equals the gateway's provider-response depth cap.
+- `ai_sdk_m8.testing.load_ocr_digest_vectors()`: known-answer vectors for
+  both digests, shipped as package data (`ocr_digests.json`). Each case
+  gives the model's JSON, the exact JCS text and the digest. The values
+  equal what `ai-gateway-m8`'s own `options_hash` and `result_sha256` give.
+
+### Changed
+
+- `ai_sdk_m8.signed.canonicalize` takes a keyword-only
+  `max_depth` (default `MAX_DEPTH`, `4`, unchanged). A deeper bound is only
+  for digests over bodies that are already validated; the encoding is the
+  same at every depth, and signed-object parsing still refuses nesting
+  deeper than 4.
+
 ## [0.2.0] - 2026-10-18
 
 ### Added

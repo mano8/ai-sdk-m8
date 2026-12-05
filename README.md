@@ -4,9 +4,9 @@ Typed client SDK for the m8 AI gateway (`ai-gateway-m8`) and the single
 implementation of the Ed25519 signed-object rule with its job-context
 primitive.
 
-> Status: pre-release (`0.2.0`). The gateway schemas, header names, the
-> signed-object rule, the job-context primitive and the sync and async
-> clients are in place.
+> Status: pre-release (`0.3.0`). The gateway schemas, the C-01 OCR digest
+> helpers, header names, the signed-object rule, the job-context primitive
+> and the sync and async clients are in place.
 
 ## Schemas
 
@@ -31,6 +31,29 @@ perform no I/O at import.
 `OcrResult` is float-free (integer pixels, integer basis points), so its
 canonical JSON is defined under the integer-only rule that the provenance
 receipt's `result_sha256` covers.
+
+The two OCR digests are defined here once (C-01), and the gateway and every
+consumer that recomputes them call these functions. Neither needs the
+`jobcontext` extra:
+
+- `ocr_options_hash(options: OcrOptions) -> str` is
+  `SHA-256(JCS(OcrOptions))`, lower-case hex. The closed model is hashed
+  whole, so `OcrOptions()` hashes `{"pages":null}`, and `pages` stays
+  zero-based. It is the job context's signed `ocr_options_hash`, which the
+  gateway checks the `options` part against.
+- `ocr_result_sha256(result: OcrResult) -> str` is
+  `SHA-256(JCS(OcrResult))`, lower-case hex, over the exact body the
+  response returns. It is the signed OCR receipt's `result_sha256`.
+
+```python
+from ai_sdk_m8.schemas import OcrOptions, ocr_options_hash, ocr_result_sha256
+
+expected = ocr_options_hash(OcrOptions(pages=(0, 2)))  # attested pages 1 and 3
+assert ocr_result_sha256(response.result) == receipt.result_sha256
+```
+
+`ai_sdk_m8.testing.load_ocr_digest_vectors()` returns their known-answer
+vectors: each case gives the model's JSON, the exact JCS text and the digest.
 
 `ai_sdk_m8.headers` names the wire headers: `INTERNAL_CLIENT_HEADER`,
 `INTERNAL_TOKEN_HEADER` (the fleet's service-client names) and
@@ -124,6 +147,10 @@ job contexts, OCR execution receipts and sandbox attestations share:
   - JSON without duplicate keys, floats, integers beyond ±(2⁵³−1), lone
     surrogates or nesting deeper than 4;
   - that the payload is byte-identical to its re-canonicalised form.
+
+  `canonicalize(value, *, max_depth=MAX_DEPTH)` takes a deeper bound only
+  for digests over bodies that are already validated, such as `OcrResult`;
+  the encoding is the same at every depth;
 
   The signature is checked next, and the closed payload model last;
 - `kid` is the unpadded base64url of the first 16 bytes of SHA-256 over the
