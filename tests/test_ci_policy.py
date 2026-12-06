@@ -1,9 +1,12 @@
 """CI, release-workflow and static template policy checks."""
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,12 +56,87 @@ def test_release_workflow_triggers_on_published_release_only() -> None:
     assert triggers == {"release": {"types": ["published"]}}
 
 
+def _sbom_steps() -> list[dict[str, Any]]:
+    steps: list[dict[str, Any]] = _load(PIPY)["jobs"]["sbom"]["steps"]
+    return steps
+
+
 def test_release_workflow_attaches_spdx_sbom() -> None:
-    """An SPDX JSON SBOM is attached to the release."""
-    text = PIPY.read_text(encoding="utf-8")
-    assert "anchore/sbom-action" in text
-    assert "format: spdx-json" in text
-    assert "upload-release-assets: true" in text
+    """An SPDX JSON SBOM of the built wheel is checked, then attached."""
+    steps = _sbom_steps()
+    action = [s for s in steps if s.get("uses", "").startswith("anchore/sbom-action@")]
+    assert len(action) == 1
+    assert action[0]["with"]["format"] == "spdx-json"
+    names = [s.get("name", "") for s in steps]
+    check = names.index("Check the SBOM declares this release under MIT")
+    attach = names.index("Attach the SBOM to the release")
+    assert steps.index(action[0]) < check < attach
+    assert "gh release upload" in steps[attach]["run"]
+
+
+def test_release_sbom_scans_the_wheel_not_the_checkout() -> None:
+    """The SBOM scans the installed wheel, so it declares the package licence.
+
+    A checkout scan catalogs only the workflow files' actions and never
+    declares ``ai-sdk-m8`` or its MIT licence.
+    """
+    job = _load(PIPY)["jobs"]["sbom"]
+    steps = job["steps"]
+    assert not any(s.get("uses", "").startswith("actions/checkout@") for s in steps)
+    assert "id-token" not in job["permissions"]
+    install = next(s["run"] for s in steps if "--target sbom-root" in s.get("run", ""))
+    assert "dist/*.whl" in install
+    assert "[jobcontext]" in install
+    action = next(
+        s for s in steps if s.get("uses", "").startswith("anchore/sbom-action@")
+    )
+    assert action["with"]["path"] == "sbom-root"
+    assert action["with"]["upload-release-assets"] is False
+    check = next(
+        s["run"] for s in steps if s.get("name", "").startswith("Check the SBOM")
+    )
+    assert '"MIT"' in check
+    assert '"ai-sdk-m8"' in check
+
+
+def test_pypi_publish_waits_for_the_checked_sbom() -> None:
+    """PyPI publishes only after the SBOM is checked and attached."""
+    needs = _load(PIPY)["jobs"]["pypi-publish"]["needs"]
+    assert set(needs) == {"release-build", "sbom"}
+
+
+def test_pyproject_declares_spdx_mit_license() -> None:
+    """``pyproject.toml`` uses the SPDX expression, not a classifier (PEP 639)."""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'license = "MIT"' in text
+    assert 'license-files = ["LICENSE"]' in text
+    assert "License ::" not in text
+
+
+@pytest.fixture(scope="module")
+def unpacked_wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The package's wheel, built once and unpacked."""
+    out = tmp_path_factory.mktemp("wheel")
+    subprocess.run(
+        [sys.executable, "-m", "build", "--wheel", "--outdir", str(out)],
+        cwd=ROOT,
+        check=True,
+    )
+    wheel = next(out.glob("*.whl"))
+    subprocess.run(
+        [sys.executable, "-m", "zipfile", "-e", str(wheel), str(out / "unpacked")],
+        check=True,
+    )
+    return out / "unpacked"
+
+
+def test_built_wheel_carries_mit_license_metadata(unpacked_wheel: Path) -> None:
+    """The built wheel's METADATA names the SPDX license and license file."""
+    metadata_dir = next(unpacked_wheel.glob("*.dist-info"))
+    metadata = (metadata_dir / "METADATA").read_text(encoding="utf-8")
+    assert "License-Expression: MIT" in metadata
+    assert "License-File: LICENSE" in metadata
+    assert (metadata_dir / "licenses" / "LICENSE").exists()
 
 
 def test_ci_tests_the_extra_and_the_core_without_it() -> None:

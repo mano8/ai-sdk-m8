@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-06
+
+### Changed
+
+- `pyproject.toml` declares `license = "MIT"` and `license-files = ["LICENSE"]`
+  (PEP 639) and drops the `License ::` classifier, so the wheel's `METADATA`
+  carries `License-Expression: MIT`.
+- The release workflow's `sbom` job scans the built wheel installed with the
+  `jobcontext` extra, not the checkout. The SBOM now declares `ai-sdk-m8` at
+  the tag's version under `MIT` and lists the runtime closure. The job checks
+  that before attaching the file, and `pypi-publish` waits for it, so a release
+  whose SBOM fails the check publishes nothing to PyPI.
+- README: status and CI, PyPI, coverage and quality badges.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
