@@ -4,17 +4,17 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ai-sdk-m8"
-version = "0.3.0"
+version = "0.3.1"
 description = "Typed client SDK for the m8 AI gateway and the Ed25519 signed-object / job-context primitive."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Eli Serra", email = "e.serra173@gmail.com" }]
 requires-python = ">=3.12"
 keywords = ["ai", "gateway", "sdk", "ed25519", "job-context", "microservices"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -31,7 +31,8 @@ dependencies = [
 # Signing and verification of signed objects / job contexts.
 jobcontext = ["cryptography>=44"]
 dev = ["pytest>=8.0", "ruff>=0.9.0", "mypy>=1.14.0", "bandit>=1.8.0",
-       "coverage>=7.0", "pytest-cov>=6.0", "pyyaml>=6.0", "types-PyYAML"]
+       "coverage>=7.0", "pytest-cov>=6.0", "pyyaml>=6.0", "types-PyYAML",
+       "build>=1.2"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["ai_sdk_m8"]

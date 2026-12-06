@@ -1,10 +1,17 @@
 # ai-sdk-m8
 
+[![CI/CD](https://github.com/mano8/ai-sdk-m8/actions/workflows/CI.yaml/badge.svg?branch=main)](https://github.com/mano8/ai-sdk-m8/actions/workflows/CI.yaml)
+[![PyPI version](https://img.shields.io/pypi/v/ai-sdk-m8)](https://pypi.org/project/ai-sdk-m8/)
+[![Python](https://img.shields.io/pypi/pyversions/ai-sdk-m8)](https://pypi.org/project/ai-sdk-m8/)
+[![PyPI Downloads](https://static.pepy.tech/personalized-badge/ai-sdk-m8?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/ai-sdk-m8)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/f0bc87e8af77470e88873a2f0d26b4bd)](https://app.codacy.com/gh/mano8/ai-sdk-m8/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+[![codecov](https://codecov.io/gh/mano8/ai-sdk-m8/graph/badge.svg?token=M2S85V6WDF)](https://codecov.io/gh/mano8/ai-sdk-m8)
+
 Typed client SDK for the m8 AI gateway (`ai-gateway-m8`) and the single
 implementation of the Ed25519 signed-object rule with its job-context
 primitive.
 
-> Status: pre-release (`0.3.0`). The gateway schemas, the C-01 OCR digest
+> Status: pre-release (`0.3.1`). The gateway schemas, the C-01 OCR digest
 > helpers, header names, the signed-object rule, the job-context primitive
 > and the sync and async clients are in place.
 
