@@ -7,21 +7,34 @@ imports without the ``jobcontext`` extra and fails on use with
 the standard library.
 """
 
+import errno
 import hashlib
 import importlib
 import os
 import secrets
+import stat
 from pathlib import Path
 from types import ModuleType
 from typing import Final
 
 from ai_sdk_m8.signed._encoding import b64url_decode, b64url_encode
-from ai_sdk_m8.signed._errors import MalformedSignedObjectError, MissingExtraError
+from ai_sdk_m8.signed._errors import (
+    MalformedSignedObjectError,
+    MissingExtraError,
+    SeedFileError,
+)
 
 SEED_BYTES: Final = 32
 PUBLIC_KEY_BYTES: Final = 32
 SIGNATURE_BYTES: Final = 64
 _KID_DIGEST_BYTES: Final = 16
+
+#: Permission bits a seed file must not carry: any group or other bit.
+_UNSAFE_MODE_BITS: Final = stat.S_IRWXG | stat.S_IRWXO
+
+#: ``O_NOFOLLOW`` refuses a link as the last component; ``O_NONBLOCK`` keeps a
+#: FIFO from blocking the open, so ``fstat`` can refuse it.
+_SEED_OPEN_FLAGS: Final = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 
 def _ed25519() -> ModuleType:
@@ -108,12 +121,56 @@ def write_seed_file(path: Path, seed: bytes) -> None:
         os.fsync(handle.fileno())
 
 
+def _open_seed_file(path: Path) -> int:
+    try:
+        return os.open(path, _SEED_OPEN_FLAGS)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise SeedFileError("seed file must not be a symbolic link") from None
+        raise SeedFileError("seed file is not readable") from None
+
+
+def _check_seed_file_status(fd: int) -> None:
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode):
+        raise SeedFileError("seed file must be a regular file")
+    if info.st_mode & _UNSAFE_MODE_BITS:
+        raise SeedFileError(
+            "seed file must carry no group or other permission bit (use 0400)"
+        )
+
+
+def _read_at_most(fd: int, limit: int) -> bytes:
+    chunks: list[bytes] = []
+    remaining = limit
+    while remaining:
+        chunk = os.read(fd, remaining)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
 def load_seed_file(path: Path) -> bytes:
-    """Read a seed written by :func:`write_seed_file`: exactly 32 raw bytes."""
-    with path.open("rb") as handle:
-        seed = handle.read(SEED_BYTES + 1)
+    """
+    Read a seed file: a regular file of exactly 32 raw bytes, mode ``0400``/``0600``.
+
+    The file is opened with ``O_NOFOLLOW``, so a symbolic link as the last
+    path component is refused, and checked with ``fstat`` on the open
+    descriptor: anything but a regular file, and any group or other
+    permission bit, is refused before a byte is read. Every refusal is a
+    :class:`SeedFileError` (a ``ValueError``) whose message names the rule
+    and never carries the file's bytes.
+    """
+    fd = _open_seed_file(path)
+    try:
+        _check_seed_file_status(fd)
+        seed = _read_at_most(fd, SEED_BYTES + 1)
+    finally:
+        os.close(fd)
     if len(seed) != SEED_BYTES:
-        raise ValueError(f"seed file must hold exactly {SEED_BYTES} bytes")
+        raise SeedFileError(f"seed file must hold exactly {SEED_BYTES} bytes")
     return seed
 
 

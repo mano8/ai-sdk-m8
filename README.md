@@ -198,6 +198,17 @@ This creates the file with mode `0600` and never overwrites an existing
 one. It holds the raw 32-byte seed. The command prints `kid=` and
 `public_key=` (unpadded base64url) and never prints the seed.
 
+`load_seed_file(path)` reads it back, and refuses any file that a deployment
+must not use as a seed. It opens with `O_NOFOLLOW`, so a symbolic link is
+refused, then checks the open descriptor: anything but a regular file (a
+FIFO, a directory, a device) is refused, and so is any group or other
+permission bit. Only then does it read, and the file must hold exactly 32
+bytes. Each refusal raises `SeedFileError`, a `ValueError` whose message
+names the rule and never contains the file's bytes.
+
+Deploy a seed with mode `0400`, owned by the uid of the process that reads
+it. `0600` is accepted too, so the file `keygen` writes loads as is.
+
 `ai_sdk_m8.testing.load_vectors()` returns the shipped known-answer vectors
 for all three domains: the valid objects and an invalid case for each
 refusal stage. Consumers test against the installed package. The vector

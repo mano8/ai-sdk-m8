@@ -27,6 +27,10 @@ class PayloadInvalidError(SignedObjectError):
     """The payload is outside the expected closed model, ``v`` or ``typ``."""
 
 
+class SeedFileError(ValueError):
+    """A seed file was refused; the message names the rule, never the bytes."""
+
+
 class MissingExtraError(ImportError):
     """Signing or verification was called without the ``jobcontext`` extra."""
 
@@ -41,6 +45,7 @@ __all__ = [
     "MalformedSignedObjectError",
     "MissingExtraError",
     "PayloadInvalidError",
+    "SeedFileError",
     "SignatureInvalidError",
     "SignedObjectError",
     "UnknownKeyError",
