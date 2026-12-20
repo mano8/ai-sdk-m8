@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-20
+
+### Security
+
+- `ai_sdk_m8.signed.load_seed_file` refuses a seed file a deployment must not
+  use. It opens with `O_NOFOLLOW`, so a symbolic link is refused, and checks
+  the open descriptor with `fstat`: anything but a regular file (a FIFO, a
+  directory, a device) and any group or other permission bit are refused
+  before a byte is read. The file must still hold exactly 32 bytes. Before,
+  only the length was checked.
+
+### Added
+
+- `ai_sdk_m8.signed.SeedFileError`, a `ValueError` raised for every seed-file
+  refusal. Its message names the rule and never carries the file's bytes, so
+  callers that caught `ValueError` keep working.
+
+### Changed
+
+- README: `load_seed_file`'s checks, and the deployment form of a seed file:
+  mode `0400`, owned by the uid that reads it (`0600`, as `keygen` writes it,
+  is accepted).
+
 ## [0.3.1] - 2026-12-06
 
 ### Changed

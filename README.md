@@ -11,7 +11,7 @@ Typed client SDK for the m8 AI gateway (`ai-gateway-m8`) and the single
 implementation of the Ed25519 signed-object rule with its job-context
 primitive.
 
-> Status: pre-release (`0.3.1`). The gateway schemas, the C-01 OCR digest
+> Status: pre-release (`0.3.2`). The gateway schemas, the C-01 OCR digest
 > helpers, header names, the signed-object rule, the job-context primitive
 > and the sync and async clients are in place.
 
