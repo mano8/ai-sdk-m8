@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from ai_sdk_m8.signed import (
     Domain,
     MalformedSignedObjectError,
     PayloadInvalidError,
+    SeedFileError,
     SignatureInvalidError,
     SignedObjectError,
     UnknownKeyError,
@@ -205,12 +207,77 @@ def test_seed_file_round_trip_is_0600_and_exclusive(tmp_path: Path) -> None:
         write_seed_file(tmp_path / "short", b"short")
 
 
-@pytest.mark.parametrize("content", [b"", b"x" * 31, b"x" * 33])
-def test_load_seed_file_refuses_wrong_size(tmp_path: Path, content: bytes) -> None:
+def _seed_at(tmp_path: Path, content: bytes = SEED, mode: int = 0o400) -> Path:
     path = tmp_path / "seed"
     path.write_bytes(content)
-    with pytest.raises(ValueError, match="exactly 32"):
+    path.chmod(mode)
+    return path
+
+
+@pytest.mark.parametrize("content", [b"", b"x" * 31, b"x" * 33])
+def test_load_seed_file_refuses_wrong_size(tmp_path: Path, content: bytes) -> None:
+    path = _seed_at(tmp_path, content, 0o600)
+    with pytest.raises(SeedFileError, match="exactly 32"):
         load_seed_file(path)
+
+
+@pytest.mark.parametrize("mode", [0o400, 0o600])
+def test_load_seed_file_accepts_owner_only_modes(tmp_path: Path, mode: int) -> None:
+    assert load_seed_file(_seed_at(tmp_path, mode=mode)) == SEED
+
+
+@pytest.mark.parametrize("mode", [0o640, 0o604, 0o644, 0o440, 0o404, 0o610, 0o601])
+def test_load_seed_file_refuses_group_or_other_bits(tmp_path: Path, mode: int) -> None:
+    path = _seed_at(tmp_path, mode=mode)
+    with pytest.raises(SeedFileError, match="no group or other permission bit"):
+        load_seed_file(path)
+
+
+def test_load_seed_file_refuses_a_symbolic_link(tmp_path: Path) -> None:
+    target = _seed_at(tmp_path)
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    with pytest.raises(SeedFileError, match="symbolic link"):
+        load_seed_file(link)
+
+
+def test_load_seed_file_refuses_a_fifo_without_blocking(tmp_path: Path) -> None:
+    fifo = tmp_path / "fifo"
+    os.mkfifo(fifo, 0o600)
+    with pytest.raises(SeedFileError, match="regular file"):
+        load_seed_file(fifo)
+
+
+def test_load_seed_file_refuses_a_directory(tmp_path: Path) -> None:
+    directory = tmp_path / "dir"
+    directory.mkdir(mode=0o700)
+    with pytest.raises(SeedFileError, match="regular file"):
+        load_seed_file(directory)
+
+
+def test_load_seed_file_refuses_a_missing_path(tmp_path: Path) -> None:
+    with pytest.raises(SeedFileError, match="not readable"):
+        load_seed_file(tmp_path / "absent")
+
+
+def test_seed_file_refusals_never_carry_the_bytes(tmp_path: Path) -> None:
+    path = _seed_at(tmp_path, mode=0o644)
+    with pytest.raises(SeedFileError) as caught:
+        load_seed_file(path)
+    text = str(caught.value)
+    assert SEED.hex() not in text
+    assert repr(SEED) not in text
+    assert caught.value.__cause__ is None
+    assert isinstance(caught.value, ValueError)
+
+
+def test_load_seed_file_reads_a_short_read_to_the_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _seed_at(tmp_path)
+    real_read = os.read
+    monkeypatch.setattr(os, "read", lambda fd, n: real_read(fd, min(n, 5)))
+    assert load_seed_file(path) == SEED
 
 
 def test_verify_bytes_refuses_bad_signatures() -> None:
